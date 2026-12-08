@@ -1455,7 +1455,7 @@ function previewImport(rows){const d=peopleDiff(rows);openDialog("確認匯入",
   b.append(h("div",{style:"grid-column:1/-1;margin-top:10px;display:flex;gap:8px;align-items:center"},go,d.err.length?h("span",{style:"color:var(--danger);font-size:13px"},"請先修正上面的問題再匯入"):null,(!d.add.length&&!d.chg.length&&!d.err.length)?h("span",{style:"font-size:13px;color:var(--muted)"},"沒有任何異動"):null))})}
 
 /* ================= 文件產生：會議通知單／會議記錄（PDF、圖檔） ================= */
-const VERSION="V3.4.2";
+const VERSION="V3.4.8";
 const COLH={get(k){try{return JSON.parse(localStorage.getItem("colhide:"+k)||"[]")}catch(e){return []}},set(k,v){try{localStorage.setItem("colhide:"+k,JSON.stringify(v))}catch(e){}}};
 function tblGrid(t){const occ=[],cells=[];[...t.rows].forEach((tr,ri)=>{occ[ri]=occ[ri]||[];let c=0;[...tr.cells].forEach(td=>{while(occ[ri][c])c++;const cs=+(td.dataset.cs0||td.colSpan||1),rs=td.rowSpan||1;if(!td.dataset.cs0)td.dataset.cs0=cs;
     for(let r=0;r<rs;r++){occ[ri+r]=occ[ri+r]||[];for(let k=0;k<cs;k++)occ[ri+r][c+k]=1}cells.push({td,c0:c,span:cs,ri});c+=cs})});return cells}
@@ -1546,12 +1546,37 @@ function p1Rows(ym,c){const prev=Store.items(mmId(prevYm(ym))).filter(([k,v])=>v
 function p2Rows(ym,c){const prev=Store.items(mrId(prevYm(ym),c)).filter(([k,v])=>v.kind==="p5").sort(byT).map(([k,v])=>({k,auto:true,attr:v.attr,content:v.content,due:v.due,owner:v.owner}));
   return prev.concat(Store.items(mrId(ym,c)).filter(([k,v])=>v.kind==="p2").sort(byT).map(([k,v])=>Object.assign({k},v)))}
 function mrStatus(ym,c){const id=mrId(ym,c),C=Store.body(id).cells,m=+ym.slice(4);
-  const r1=p1Rows(ym,c),r2=p2Rows(ym,c),ps=deptProjects(c).filter(([k,v])=>(v.name||"").trim()),ks=Store.items(docId("dkpi",c)).filter(([k,v])=>(v.name||"").trim());
+  const r1=p1Rows(ym,c),r2=p2Rows(ym,c),ps=deptProjects(c).filter(([k,v])=>(v.name||"").trim()),ks=Store.items(docId("dkpi",c)).filter(([k,v])=>(v.name||"").trim()&&!kpiHidden(c,k));
   const f=(rows,key)=>rows.filter(r=>(r.auto?C["p"+key+"."+r.k+".a"]:r.result||r.done)).length;
   return {p1:[r1.filter(r=>r.auto?C["p1."+r.k+".a"]:r.result).length,r1.length],p2:[r2.filter(r=>r.auto?C["p2."+r.k+".a"]:r.done).length,r2.length],
     p3:[ps.filter(([k])=>C["p3."+k+".res"]).length,ps.length],p4:[ks.filter(([k])=>Store.cell(kaId(c),k+".a"+m)!=="").length,ks.length],p5:[Store.items(id).filter(([k,v])=>v.kind==="p5").length,null]}}
 function stTxt([a,b]){return b==null?(a?a+" 項":"未填"):(b?a+"/"+b:"—")}
 function stOk([a,b]){return b==null?a>0:a>=b}
+/* V3.4.4 業務部月會報告：個別業務業績（目標取自年度計劃「個別業務目標」保底目標；今年實績與年度計劃同一份資料） */
+function mrRepPerf(ym,id,ro){const sid=STGT_ID(),reps=stgtReps(),m=+ym.slice(4),cum=M12.filter(x=>x<=m);
+  const box=h("div",{class:"pcard",style:"margin-bottom:10px"},h("div",{style:"display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"},h("b",null,"個別業務業績"),h("span",{style:"font-size:12px;color:var(--muted)"},"目標＝年度計劃「個別業務目標」的 2027 保底目標｜去年＝2026 營業額｜金額單位：元（含稅）")));
+  if(!reps.length){box.append(h("div",{class:"cellro",style:"color:var(--muted)"},"年度計劃尚未建立個別業務目標（在年度計劃「個別業務目標」匯入後會自動帶入）"));return box}
+  const V=(keys,f,ms)=>stgtV(keys,f,ms);const pct=(r,t)=>r&&t?(r/t*100).toFixed(1)+"%":"—";const gr=(r,a)=>r&&a?((r/a-1)*100).toFixed(1)+"%":"—";
+  const tbody=h("tbody");
+  const block=(name,keys,edit,cls)=>{const rows=[["t","目標"],["a","去年"],["r","今年"],["p","達成率"],["g","成長率"]];
+    rows.forEach(([f,l],i)=>{const cell=mm=>{const ms=mm==="c"?cum:[mm],cc="qt"+(mm===m?" cur":"")+(mm==="c"?" qcum":"");
+        if(f==="p")return h("td",{class:cc},pct(V(keys,"r",ms),V(keys,"t",ms)));
+        if(f==="g")return h("td",{class:cc},gr(V(keys,"r",ms),V(keys,"a",ms)));
+        if(f==="r"&&edit&&mm!=="c"&&!ro)return h("td",{class:cc},numIn(sid,keys[0]+".r"+mm,false,"96px"));
+        const v=V(keys,f,ms);return h("td",{class:cc},v?fmtN(v):"")};
+      tbody.append(h("tr",{class:(cls||"rep")+(i===0?" bstart":"")+(f==="p"||f==="g"?" cum":"")},i===0?h("th",{class:"rowh",rowspan:rows.length},name):null,h("th",{class:"rowh",style:"white-space:nowrap"},l),M12.map(cell),cell("c")))})};
+  block("總計",reps.map(r=>r.k),false,"gtot");
+  reps.forEach(r=>block(r.name,[r.k],true,""));
+  box.append(h("div",{class:"tablewrap",style:"margin-top:6px"},h("table",{class:"sheet plan stgt"},h("thead",null,h("tr",null,h("th",null,"業務別"),h("th",null,"項目"),M12.map(mm=>h("th",{style:"text-align:center"+(mm===m?";background:var(--saffron-soft)":"")},mm+"月")),h("th",{style:"background:#C98F0A;color:#fff"},"1–"+m+"月累計"))),tbody)),
+    h("div",{style:"font-size:12px;color:var(--muted);margin-top:4px"},"「今年」直接輸入各業務當月實績，會同步到年度計劃「個別業務目標」的 2027 實績。達成率＝今年 ÷ 目標；成長率＝今年 ÷ 去年 − 1。"),
+    h("div",{class:"pgrid"},h("label",{class:"full"},"個別業務差異說明",mrCellIn(id,"p4.reps.diff",ro,"",1)),h("label",{class:"full"},"改善對策",mrCellIn(id,"p4.reps.act",ro,"",1))));
+  return box}
+/* V3.4.5 KPI 是否列入月會報告（全年共用設定，存在 KPI 實績同一份資料） */
+const kpiHidden=(c,k)=>Store.cell(kaId(c),k+".hide")==="1";
+/* V3.4.6 KPI 在月會報告的順序（全年共用；沒設定就照年度計劃建立順序） */
+function kpiSorted(c,list){const o=(Store.cell(kaId(c),"order")||"").split(",").filter(Boolean);if(!o.length)return list;const ix=k=>{const i=o.indexOf(k);return i<0?1e9:i};return list.map((x,i)=>[x,i]).sort((a,b)=>ix(a[0][0])-ix(b[0][0])||a[1]-b[1]).map(x=>x[0])}
+function kpiMove(c,all,k,d){const vis=all.filter(([x])=>!kpiHidden(c,x)).map(([x])=>x),i=vis.indexOf(k),j=i+d;if(i<0||j<0||j>=vis.length)return;const t=vis[j];
+  const keys=all.map(([x])=>x),a=keys.indexOf(k),b=keys.indexOf(t);keys[a]=t;keys[b]=k;Store.write(kaId(c),"cells","order",keys.join(","))}
 /* 編輯元件 */
 function mrCellIn(id,key,ro,ph,multi){if(ro)return h("div",{style:"white-space:pre-wrap"},Store.cell(id,key));const x=h(multi?"textarea":"input",{class:"pin","data-doc":id,"data-key":key,placeholder:ph||"",rows:2});x.value=Store.cell(id,key);x.addEventListener("input",()=>Store.write(id,"cells",key,x.value));return x}
 function mrItemIn(id,k,v,f,ro,ph,multi){if(ro)return h("div",{style:"white-space:pre-wrap"},tidyTx(v[f]));const x=h(multi?"textarea":"input",{class:"pin",placeholder:ph||"",rows:2});x.value=v[f]||"";x.addEventListener("input",()=>Store.write(id,"items",k,Object.assign({},Store.body(id).items[k]||v,{[f]:x.value})));return x}
@@ -1583,11 +1608,15 @@ function buildMrSec(ym,c,sec,ro){ro=ro||(monthClosed(ym)&&!hostPriv());const id=
         const light=ro?h("span",{class:"lt",style:"background:"+(LIGHT[L]||"#ccc")},L||"—"):h("div",{style:"display:flex;gap:3px"},Object.keys(LIGHT).map(o=>h("button",{class:"lt"+(L===o?" on":""),style:"background:"+LIGHT[o],title:o,onclick:()=>Store.write(id,"cells","p3."+k+".l",L===o?"":o)},o)));
         return h("tr",null,h("td",null,h("b",null,p.name),p.kpi?h("div",{style:"font-size:11px;color:var(--muted)"},"指標："+p.kpi):null,ro?null:h("button",{class:"linkbtn",style:"font-size:12px",onclick:()=>editProjDialog(c,k)},"✏️ 調整專案內容")),h("td",{style:"font-size:12px;white-space:nowrap"},(p.months||[]).length?monthsLabel(p.months):"—",(p.months||[]).includes(m)?h("div",{style:"color:var(--saffron);font-size:11px"},"本月執行中"):null),
           h("td",null,mrCellIn(id,"p3."+k+".res",ro,"",1)),h("td",null,mrCellIn(id,"p3."+k+".diff",ro,"",1)),h("td",null,light),h("td",null,mrCellIn(id,"p3."+k+".due",ro,"")),h("td",{style:"width:80px"},mrCellIn(id,"p3."+k+".prog",ro,"%")))}),ro))}
-    if(sec==="p4"){const ks=Store.items(docId("dkpi",c)).filter(([k,v])=>(v.name||"").trim()).sort(byT);
-      if(!ks.length){el.append(h("div",{class:"cellro",style:"color:var(--muted)"},"年度計劃尚無 KPI／DPI（在年度計劃「KPI 指標」建立後會自動帶入）"));return}
-      ks.forEach(([k,v])=>{const A=mm=>Store.cell(kaId(c),k+".a"+mm),Lr=mm=>Store.cell(kaId(c),k+".l"+mm),T=mm=>v["m"+mm]||v.target||"";
+    if(sec==="p4"){const ksAll=kpiSorted(c,Store.items(docId("dkpi",c)).filter(([k,v])=>(v.name||"").trim()).sort(byT));
+      const ks=ksAll.filter(([k])=>!kpiHidden(c,k)),hid=ksAll.filter(([k])=>kpiHidden(c,k));
+      if(!ksAll.length&&c!=="SALES"){el.append(h("div",{class:"cellro",style:"color:var(--muted)"},"年度計劃尚無 KPI／DPI（在年度計劃「KPI 指標」建立後會自動帶入）"));return}
+      if(c==="SALES")el.append(mrRepPerf(ym,id,ro));
+      if(hid.length&&!ro&&!Deck.isOpen)el.append(h("div",{style:"display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);margin-bottom:8px"},"不列入報告：",
+        hid.map(([k,v])=>h("button",{class:"btn",style:"padding:2px 10px;font-size:12px",title:"按一下恢復列入月會報告",onclick:()=>Store.write(kaId(c),"cells",k+".hide","")},"↩ "+v.name))));
+      ks.forEach(([k,v],ki)=>{const A=mm=>Store.cell(kaId(c),k+".a"+mm),Lr=mm=>Store.cell(kaId(c),k+".l"+mm),T=mm=>v["m"+mm]||v.target||"";
         const rowIn=(pref,lab)=>h("tr",null,h("th",{class:"rowh"},lab),M12.map(mm=>h("td",{class:"qt"+(mm===m?" cur":"")},ro?Store.cell(kaId(c),k+"."+pref+mm):numIn(kaId(c),k+"."+pref+mm,false,"96px"))));
-        el.append(h("div",{class:"pcard",style:"margin-bottom:10px"},h("div",{style:"display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"},h("b",null,(v.attr||"")+"｜"+v.name),h("span",{style:"font-size:12px;color:var(--muted)"},"2027 目標："+(v.target||"—")+(v.def?"｜"+v.def:""))),
+        el.append(h("div",{class:"pcard",style:"margin-bottom:10px"},h("div",{style:"display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"},h("b",null,(v.attr||"")+"｜"+v.name),h("span",{style:"font-size:12px;color:var(--muted);display:inline-flex;gap:10px;align-items:center"},"2027 目標："+(v.target||"—")+(v.def?"｜"+v.def:""),(!ro&&!Deck.isOpen&&ks.length>1)?h("span",{style:"display:inline-flex;gap:4px"},h("button",{class:"btn",style:"padding:0 8px;font-size:12px",title:"往前移",disabled:ki===0,onclick:()=>kpiMove(c,ksAll,k,-1)},"↑"),h("button",{class:"btn",style:"padding:0 8px;font-size:12px",title:"往後移",disabled:ki===ks.length-1,onclick:()=>kpiMove(c,ksAll,k,1)},"↓")):null,(!ro&&!Deck.isOpen)?h("button",{class:"linkbtn",style:"font-size:12px",title:"這個 KPI 不放進月會報告（各月都不顯示，可隨時恢復）",onclick:()=>Store.write(kaId(c),"cells",k+".hide","1")},"不列入報告"):null)),
           h("div",{style:"display:grid;gap:10px;margin-top:6px"},
             h("div",{class:"tablewrap"},h("table",{class:"sheet plan"},h("thead",null,h("tr",null,h("th",null,""),M12.map(mm=>h("th",{style:"text-align:center"+(mm===m?";background:var(--saffron-soft)":"")},mm+"月")))),
               h("tbody",null,h("tr",null,h("th",{class:"rowh"},"目標"),M12.map(mm=>h("td",{class:"qt"},T(mm)))),rowIn("l","去年"),rowIn("a","今年")))),
