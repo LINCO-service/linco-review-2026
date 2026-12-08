@@ -1458,7 +1458,7 @@ function previewImport(rows){const d=peopleDiff(rows);openDialog("確認匯入",
   b.append(h("div",{style:"grid-column:1/-1;margin-top:10px;display:flex;gap:8px;align-items:center"},go,d.err.length?h("span",{style:"color:var(--danger);font-size:13px"},"請先修正上面的問題再匯入"):null,(!d.add.length&&!d.chg.length&&!d.err.length)?h("span",{style:"font-size:13px;color:var(--muted)"},"沒有任何異動"):null))})}
 
 /* ================= 文件產生：會議通知單／會議記錄（PDF、圖檔） ================= */
-const VERSION="V3.4.7";
+const VERSION="V3.4.8";
 const COLH={get(k){try{return JSON.parse(localStorage.getItem("colhide:"+k)||"[]")}catch(e){return []}},set(k,v){try{localStorage.setItem("colhide:"+k,JSON.stringify(v))}catch(e){}}};
 function tblGrid(t){const occ=[],cells=[];[...t.rows].forEach((tr,ri)=>{occ[ri]=occ[ri]||[];let c=0;[...tr.cells].forEach(td=>{while(occ[ri][c])c++;const cs=+(td.dataset.cs0||td.colSpan||1),rs=td.rowSpan||1;if(!td.dataset.cs0)td.dataset.cs0=cs;
     for(let r=0;r<rs;r++){occ[ri+r]=occ[ri+r]||[];for(let k=0;k<cs;k++)occ[ri+r][c+k]=1}cells.push({td,c0:c,span:cs,ri});c+=cs})});return cells}
@@ -1569,7 +1569,7 @@ function mrRepPerf(ym,id,ro){const sid=STGT_ID(),reps=stgtReps(),m=+ym.slice(4),
         const v=V(keys,f,ms);return h("td",{class:cc},v?fmtN(v):"")};
       tbody.append(h("tr",{class:(cls||"rep")+(i===0?" bstart":"")+(f==="p"||f==="g"?" cum":"")},i===0?h("th",{class:"rowh",rowspan:rows.length},name):null,h("th",{class:"rowh",style:"white-space:nowrap"},l),M12.map(cell),cell("c")))})};
   block("總計",reps.map(r=>r.k),false,"gtot");
-  [...new Set(reps.map(r=>r.unit||"未分課"))].forEach(u=>{const us=reps.filter(r=>(r.unit||"未分課")===u);if(us.length>1)block(u+" 小計",us.map(r=>r.k),false,"stot");us.forEach(r=>block(r.name,[r.k],true,""))});
+  reps.forEach(r=>block(r.name,[r.k],true,""));
   box.append(h("div",{class:"tablewrap",style:"margin-top:6px"},h("table",{class:"sheet plan stgt"},h("thead",null,h("tr",null,h("th",null,"業務別"),h("th",null,"項目"),M12.map(mm=>h("th",{style:"text-align:center"+(mm===m?";background:var(--saffron-soft)":"")},mm+"月")),h("th",{style:"background:#C98F0A;color:#fff"},"1–"+m+"月累計"))),tbody)),
     h("div",{style:"font-size:12px;color:var(--muted);margin-top:4px"},"「今年」直接輸入各業務當月實績，會同步到年度計劃「個別業務目標」的 2027 實績。達成率＝今年 ÷ 目標；成長率＝今年 ÷ 去年 − 1。"),
     h("div",{class:"pgrid"},h("label",{class:"full"},"個別業務差異說明",mrCellIn(id,"p4.reps.diff",ro,"",1)),h("label",{class:"full"},"改善對策",mrCellIn(id,"p4.reps.act",ro,"",1))));
