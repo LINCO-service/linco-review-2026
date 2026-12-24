@@ -1462,7 +1462,7 @@ function previewImport(rows){const d=peopleDiff(rows);openDialog("確認匯入",
   b.append(h("div",{style:"grid-column:1/-1;margin-top:10px;display:flex;gap:8px;align-items:center"},go,d.err.length?h("span",{style:"color:var(--danger);font-size:13px"},"請先修正上面的問題再匯入"):null,(!d.add.length&&!d.chg.length&&!d.err.length)?h("span",{style:"font-size:13px;color:var(--muted)"},"沒有任何異動"):null))})}
 
 /* ================= 文件產生：會議通知單／會議記錄（PDF、圖檔） ================= */
-const VERSION="V3.4.9";
+const VERSION="V3.4.10";
 const COLH={get(k){try{return JSON.parse(localStorage.getItem("colhide:"+k)||"[]")}catch(e){return []}},set(k,v){try{localStorage.setItem("colhide:"+k,JSON.stringify(v))}catch(e){}}};
 function tblGrid(t){const occ=[],cells=[];[...t.rows].forEach((tr,ri)=>{occ[ri]=occ[ri]||[];let c=0;[...tr.cells].forEach(td=>{while(occ[ri][c])c++;const cs=+(td.dataset.cs0||td.colSpan||1),rs=td.rowSpan||1;if(!td.dataset.cs0)td.dataset.cs0=cs;
     for(let r=0;r<rs;r++){occ[ri+r]=occ[ri+r]||[];for(let k=0;k<cs;k++)occ[ri+r][c+k]=1}cells.push({td,c0:c,span:cs,ri});c+=cs})});return cells}
@@ -1577,7 +1577,8 @@ function mrRepPerf(ym,id,ro){const sid=STGT_ID(),m=+ym.slice(4),cum=M12.filter(x
         return h("tr",{class:cls||"rep"},h("th",{class:"rowh sl1"},name),cells([m]),cells(cum))};
       box.append(h("div",{class:"tablewrap"},h("table",{class:"sheet plan stgt stk"},h("thead",null,h("tr",null,h("th",{class:"sl1",rowspan:2},"業務別"),h("th",{colspan:5,style:"text-align:center;background:var(--saffron-soft)"},m+"月"),h("th",{colspan:5,style:"text-align:center;background:#C98F0A;color:#fff"},"1–"+m+"月累計")),
         h("tr",null,cols.map(([f,l])=>h("th",{style:"text-align:center"},l)),cols.map(([f,l])=>h("th",{style:"text-align:center"},l)))),
-        h("tbody",null,row("總計",reps.map(r=>r.k),"gtot"),reps.map(r=>row(r.name+(r.nw?"（新進）":""),[r.k],""))))))}
+        h("tbody",null,row("總計",reps.map(r=>r.k),"gtot"),reps.map(r=>row(r.name+(r.nw?"（新進）":""),[r.k],""))))));
+      const all=reps.map(r=>r.k),S=f=>M12.map(mm=>{const v=V(all,f,[mm]);return v?String(v):""});box.append(h("div",{style:"max-width:640px;width:100%;margin-top:8px"},h("div",{style:"font-size:13px;font-weight:700;margin-bottom:4px"},"總計每月營業額"),kpiChart(S("t"),S("a"),S("r"))))}
     else{const rep=reps.find(r=>r.k===tab),keys=tab==="ALL"?reps.map(r=>r.k):[tab],name=tab==="ALL"?"總計":rep.name+(rep.nw?"（新進）":""),edit=tab!=="ALL"&&!ro;
       const rows=[["t","目標"],["a","去年"],["r","今年"],["ga","與去年比較（成長%）"],["gt","與目標比較（成長%）"]],tbody=h("tbody");
       rows.forEach(([f,l],i)=>{const cell=mm=>{const ms=mm==="c"?cum:[mm],cc="qt"+(mm===m?" cur":"")+(mm==="c"?" qcum":"");
@@ -1586,6 +1587,7 @@ function mrRepPerf(ym,id,ro){const sid=STGT_ID(),m=+ym.slice(4),cum=M12.filter(x
           const v=V(keys,f,ms);return h("td",{class:cc},v?fmtN(v):"")};
         tbody.append(h("tr",{class:(tab==="ALL"?"gtot":"rep")+(i===0?" bstart":"")+(f[0]==="g"?" cum":"")},i===0?h("th",{class:"rowh sl1",rowspan:rows.length},name):null,h("th",{class:"rowh sl2",style:"white-space:nowrap"},l),M12.map(cell),cell("c")))});
       box.append(h("div",{class:"tablewrap"},h("table",{class:"sheet plan stgt stk"},h("thead",null,h("tr",null,h("th",{class:"sl1"},"業務別"),h("th",{class:"sl2"},"項目"),M12.map(mm=>h("th",{style:"text-align:center"+(mm===m?";background:var(--saffron-soft)":"")},mm+"月")),h("th",{style:"background:#C98F0A;color:#fff"},"1–"+m+"月累計"))),tbody)));
+      const S=f=>M12.map(mm=>{const v=V(keys,f,[mm]);return v?String(v):""});box.append(h("div",{style:"max-width:640px;width:100%;margin-top:8px"},kpiChart(S("t"),S("a"),S("r"))));
       if(edit&&rep.nw)box.append(h("div",{style:"display:flex;gap:10px;align-items:center;font-size:12px;color:var(--muted);margin-top:4px"},"新進業務的目標可直接在這裡填。",h("button",{class:"linkbtn",style:"font-size:12px",onclick:e=>{if(!e.target.dataset.c){e.target.dataset.c="1";e.target.textContent="確定刪除這位新進業務？";return}Store.write(sid,"cells","reps",JSON.stringify(stgtReps().filter(x=>x.k!==tab)));state.repTab="SUM";setTimeout(draw,50)}},"刪除")))}
     box.append(h("div",{style:"font-size:12px;color:var(--muted);margin-top:4px"},"「今年」直接輸入各業務當月實績，會同步到年度計劃「個別業務目標」的 2027 實績。與去年比較＝今年 ÷ 去年 − 1；與目標比較＝今年 ÷ 目標 − 1（正數綠色、負數紅色）。"),
       h("div",{class:"pgrid"},h("label",{class:"full"},"個別業務差異說明",mrCellIn(id,"p4.reps.diff",ro,"",1)),h("label",{class:"full"},"改善對策",mrCellIn(id,"p4.reps.act",ro,"",1))))};
@@ -1628,8 +1630,16 @@ async function facImport26(file){await loadLib(()=>window.XLSX,XLSX_SRC);const w
     M12.forEach(mm=>{const c=mc[mm];if(c==null)return;const rv=o.r[c];if(rv===""||rv==null)return;let x;
       if(typeof rv==="number")x=isPct(o.ri,c)?String(Math.round(rv*10000)/100):String(Math.round(rv*10000)/10000);else x=val(rv);if(x==="")return;Store.write(kid,"cells",k+".l"+mm,x)});
     if(kw==="產能")M12.forEach(mm=>{if(wd[mm])Store.write(kid,"cells",k+".wl"+mm,String(wd[mm]))});ok.push(v.name)});
-  let eqn=0;const eqs=Object.keys(X).find(n=>/上月比較/.test(n));if(eqs&&!eqList().length){const L=[];X[eqs].slice(1).forEach(r=>{const n=String(r[0]||"").trim();if(n&&!L.some(x=>x.name===n))L.push({k:"e"+Date.now().toString(36)+L.length,name:n})});if(L.length){Store.write(kid,"cells","eq",JSON.stringify(L));eqn=L.length}}
-  return "已帶入 2026 數據："+(ok.join("、")||"無")+(miss.length?"；年度計劃沒有對應 KPI："+miss.join("、"):"")+(eqn?"；另建立 "+eqn+" 台設備":"")}
+  const nz=t=>String(t||"").normalize("NFKC").replace(/\s+/g,"").toUpperCase();let L=eqList(),eqNew=0,eqCnt=0;const eqDone=new Set();
+  const eqKey=name=>{let e=L.find(x=>nz(x.name)===nz(name));if(!e){e={k:"e"+Date.now().toString(36)+L.length,name:String(name).trim()};L.push(e);eqNew++}return e.k};
+  const put=(k,f,mm,v)=>{if(v===""||v==null||isNaN(+v))return;Store.write(kid,"cells","eq."+k+"."+f+mm,String(Math.round(+v*10000)/10000));eqCnt++};
+  const cs=Object.keys(X).find(n=>/設備產能曲線/.test(n));if(cs){const A=X[cs];const hr=A.findIndex(r=>[1,2,3].every(n=>r.some(x=>+x===n&&String(x).trim()!=="")));if(hr>=0){const mcol={};A[hr].forEach((x,ci)=>{if(String(x).trim()!==""&&+x>=1&&+x<=12&&mcol[+x]==null)mcol[+x]=ci});
+    A.forEach(r=>{const lab=String(r.find(x=>/\d{4}\s*(稼動率|生產總量)/.test(String(x)))||"");const mt=/(\d{4})\s*(稼動率|生產總量)/.exec(lab);if(!mt)return;const y=+mt[1],f=mt[2]==="稼動率"?"u":"q",suf=y===PLAN_YEAR-1?"l":y===PLAN_YEAR?"a":"";if(!suf)return;
+      const k=eqKey("全廠設備（合計）");eqDone.add(k);M12.forEach(mm=>{if(mcol[mm]!=null)put(k,f+suf,mm,r[mcol[mm]])})})}}
+  const eqs=Object.keys(X).find(n=>/上月比較/.test(n));if(eqs){const A=X[eqs];const hr=A.findIndex(r=>r.some(x=>/月產量\s*\/\s*噸/.test(String(x))));if(hr>=0){const cols=[];A[hr].forEach((x,ci)=>{const mt=/(\d{1,2})月產量\s*\/\s*噸/.exec(String(x));if(mt)cols.push([+mt[1],ci])});const nc=cols.length?cols[0][1]-1:0;
+    A.slice(hr+1).forEach(r=>{const n=String(r[nc]||r[0]||"").trim();if(!n||!cols.some(([mm,ci])=>String(r[ci]).trim()!==""))return;const k=eqKey(n);eqDone.add(k);cols.forEach(([mm,ci])=>put(k,"ql",mm,r[ci]))})}}
+  if(eqNew||eqDone.size)Store.write(kid,"cells","eq",JSON.stringify(L));const eqn=eqDone.size;
+  return "已帶入 2026 數據："+(ok.join("、")||"無")+(miss.length?"；年度計劃沒有對應 KPI："+miss.join("、"):"")+(eqn?"；設備資料 "+eqn+" 台（新增 "+eqNew+" 台、"+eqCnt+" 個數字）":"")}
 /* V3.4.5 KPI 是否列入月會報告（全年共用設定，存在 KPI 實績同一份資料） */
 const kpiHidden=(c,k)=>Store.cell(kaId(c),k+".hide")==="1";
 /* V3.4.6 KPI 在月會報告的順序（全年共用；沒設定就照年度計劃建立順序） */
